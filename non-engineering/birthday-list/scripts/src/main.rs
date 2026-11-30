@@ -115,11 +115,10 @@ fn load(source: &str) -> Result<String> {
 
 struct AddressRules {
     country: Regex,
-    street: Regex,
 }
 impl AddressRules {
     fn new() -> Self {
-        Self { country: Regex::new(r"(?i)\b(Germany|Czechia|Colombia|India)\b").unwrap(), street: Regex::new(r"(?i)(stra(ß|ss)e|str\.?|weg|allee|ring|ufer|chaussee|platz|gasse|damm|pocket|garden)").unwrap() }
+        Self { country: Regex::new(r"(?i)\b(Germany|Czechia|Colombia|India)\b").unwrap() }
     }
     fn process(&self, raw: &str, zip: &str, city: &str) -> (String, Vec<String>) {
         let zip = zip.trim();
@@ -149,7 +148,7 @@ impl AddressRules {
         } else {
             if street.is_empty() {
                 notes.push("No street (only city/postal code)".into());
-            } else if !street.chars().any(|c| c.is_ascii_digit()) && self.street.is_match(street) {
+            } else if !street.chars().any(|c| c.is_ascii_digit()) {
                 notes.push("Missing house number".into());
             }
             if zip.is_empty() {
