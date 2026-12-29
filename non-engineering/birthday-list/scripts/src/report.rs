@@ -12,6 +12,11 @@ pub struct Options {
     pub month: u32,
     pub today: NaiveDate,
     pub sort: bool,
+    pub address: Option<AddressSteps>,
+}
+
+pub struct AddressSteps {
+    pub column: usize,
     pub check: bool,
     pub split: bool,
 }
@@ -59,11 +64,13 @@ fn select(
 }
 
 fn extend_headers(headers: &mut Vec<String>, cols: &Columns, opts: &Options) {
-    if opts.split {
-        headers[cols.addr.unwrap()] = "Address".into();
-    }
-    if opts.check {
-        headers.push("Notes".into());
+    if let Some(steps) = &opts.address {
+        if steps.split {
+            headers[steps.column] = "Address".into();
+        }
+        if steps.check {
+            headers.push("Notes".into());
+        }
     }
     if cols.dept.is_some() {
         headers.push("Team".into());
@@ -95,17 +102,17 @@ pub fn build(table: Table, cols: &Columns, opts: &Options) -> Result<Report> {
                 "Yes"
             }
         });
-        if opts.check || opts.split {
-            let i = cols.addr.unwrap();
+        if let Some(steps) = &opts.address {
+            let i = steps.column;
             let (address, notes) = rules.process(
                 &row[i],
                 cols.zip.map(|i| row[i].as_str()).unwrap_or(""),
                 cols.city.map(|i| row[i].as_str()).unwrap_or(""),
             );
-            if opts.split {
+            if steps.split {
                 row[i] = address;
             }
-            if opts.check {
+            if steps.check {
                 row.push(notes.join("; "));
                 for note in notes {
                     *summary

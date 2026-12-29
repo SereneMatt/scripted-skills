@@ -41,8 +41,14 @@ fn run(args: Args) -> Result<()> {
         month,
         today,
         sort: !args.no_sort,
-        check: !args.no_check && cols.addr.is_some(),
-        split: !args.no_split && cols.addr.is_some(),
+        address: cols
+            .addr
+            .filter(|_| !args.no_check || !args.no_split)
+            .map(|column| report::AddressSteps {
+                column,
+                check: !args.no_check,
+                split: !args.no_split,
+            }),
     };
     let report = report::build(table, &cols, &opts)?;
     output::save(&output, report.csv, args.overwrite)?;
