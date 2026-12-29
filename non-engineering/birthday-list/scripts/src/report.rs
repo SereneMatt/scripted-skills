@@ -70,7 +70,7 @@ fn extend_headers(headers: &mut Vec<String>, cols: &Columns, opts: &Options) {
         if steps.split {
             headers[steps.column] = "Address".into();
         }
-        if steps.check {
+        if steps.check && !steps.skip_invalid {
             headers.push("Notes".into());
         }
     }
@@ -117,7 +117,9 @@ pub fn build(table: Table, cols: &Columns, opts: &Options) -> Result<Report> {
             }
             if steps.check {
                 let has_issues = !notes.is_empty();
-                row.push(notes.join("; "));
+                if !steps.skip_invalid {
+                    row.push(notes.join("; "));
+                }
                 for note in notes {
                     *summary
                         .entry(note.split(" (").next().unwrap().into())

@@ -51,34 +51,29 @@ pub fn colored_workbook(csv_bytes: &[u8]) -> Result<Vec<u8>> {
     legend.set_column_width(0, 44)?;
     legend.set_column_width(1, 65)?;
     legend.write_string_with_format(0, 0, "Legend", &heading)?;
-    for (row, label, explanation, format) in [
+    let mut entries = vec![
+        ("Team people", "Green row: department is filled in", &green),
         (
-            1,
-            "Team people",
-            "Green row: department is filled in",
-            &green,
-        ),
-        (
-            2,
             "Next Generation (15 and younger)",
             "Blue row: age 0–15 on the reference date",
             &blue,
         ),
-        (
-            3,
-            "Invalid address",
-            "Red row: address issues to review",
-            &red,
-        ),
-    ] {
-        legend.write_string_with_format(row, 0, label, format)?;
-        legend.write_string(row, 1, explanation)?;
+    ];
+    if notes.is_some() {
+        entries.push(("Invalid address", "Red row: address issues to review", &red));
     }
-    legend.write_string(5, 0, "Overlapping categories")?;
-    legend.write_string(
-        5,
-        1,
-        "Priority: Invalid address, then Generation, then Team",
-    )?;
+    for (i, (label, explanation, format)) in entries.iter().enumerate() {
+        let row = i as u32 + 1;
+        legend.write_string_with_format(row, 0, *label, format)?;
+        legend.write_string(row, 1, *explanation)?;
+    }
+    let priority = if notes.is_some() {
+        "Priority: Invalid address, then Generation, then Team"
+    } else {
+        "Priority: Generation, then Team"
+    };
+    let row = entries.len() as u32 + 2;
+    legend.write_string(row, 0, "Overlapping categories")?;
+    legend.write_string(row, 1, priority)?;
     workbook.save_to_buffer().map_err(Into::into)
 }

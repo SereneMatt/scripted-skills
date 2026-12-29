@@ -30,6 +30,7 @@ fn skip_invalid_leaves_out_rows_with_address_issues() {
     );
     assert!(String::from_utf8_lossy(&result.stdout).contains("Wrote 1 contacts"));
     let mut reader = csv::Reader::from_path(source.with_file_name("out.csv")).unwrap();
+    assert!(!reader.headers().unwrap().iter().any(|h| h == "Notes"));
     let name = reader
         .headers()
         .unwrap()
