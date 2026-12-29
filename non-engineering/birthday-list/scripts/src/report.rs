@@ -11,6 +11,7 @@ pub struct Options {
     pub all: bool,
     pub month: u32,
     pub today: NaiveDate,
+    pub age_on: NaiveDate,
     pub sort: bool,
     pub address: Option<AddressSteps>,
 }
@@ -48,7 +49,7 @@ fn select(
         let born = cols
             .dob
             .and_then(|i| dob(&r[i]))
-            .filter(|d| *d <= opts.today);
+            .filter(|d| *d <= opts.today.min(opts.age_on));
         if cols.dob.is_some() && born.is_none() {
             invalid += 1;
         }
@@ -137,7 +138,7 @@ pub fn build(table: Table, cols: &Columns, opts: &Options) -> Result<Report> {
         if cols.dob.is_some() {
             row.push(
                 match born {
-                    Some(b) if age(b, opts.today) <= 15 => "Yes",
+                    Some(b) if age(b, opts.age_on) <= 15 => "Yes",
                     Some(_) => "No",
                     None => "Unknown",
                 }

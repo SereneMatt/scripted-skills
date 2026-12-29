@@ -27,7 +27,7 @@ pub struct Args {
     /// Leave out rows with address issues (the red rows)
     #[arg(long, conflicts_with = "no_check")]
     pub skip_invalid: bool,
-    /// Reference date for ages, default local today
+    /// Stands in for today and measures ages on this date (default: ages on the 1st of the target month)
     #[arg(long)]
     pub as_of: Option<NaiveDate>,
 }

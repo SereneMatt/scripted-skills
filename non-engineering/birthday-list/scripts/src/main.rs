@@ -2,12 +2,13 @@ mod address;
 mod cli;
 mod dates;
 mod output;
+mod period;
 mod report;
 mod source;
 mod table;
 mod workbook;
 
-use chrono::{Datelike, Local};
+use chrono::Local;
 use clap::Parser;
 use cli::Args;
 use std::{error::Error, fs, path::PathBuf};
@@ -15,9 +16,20 @@ use std::{error::Error, fs, path::PathBuf};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 fn run(args: Args) -> Result<()> {
-    let today = args.as_of.unwrap_or_else(|| Local::now().date_naive());
-    let month = args.month.unwrap_or(today.month());
-    let year = args.year.unwrap_or(today.year());
+    let period::Period {
+        today,
+        month,
+        year,
+        age_on,
+    } = period::resolve(
+        Local::now().date_naive(),
+        &period::Request {
+            month: args.month,
+            year: args.year,
+            as_of: args.as_of,
+            all: args.all,
+        },
+    );
     let output = args.output.unwrap_or_else(|| {
         PathBuf::from(if args.all {
             "contacts-processed.csv".into()
@@ -43,6 +55,7 @@ fn run(args: Args) -> Result<()> {
         all: args.all,
         month,
         today,
+        age_on,
         sort: !args.no_sort,
         address: cols
             .addr
