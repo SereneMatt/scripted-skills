@@ -19,11 +19,13 @@ pub struct AddressSteps {
     pub column: usize,
     pub check: bool,
     pub split: bool,
+    pub skip_invalid: bool,
 }
 
 pub struct Report {
     pub csv: Vec<u8>,
     pub contacts: usize,
+    pub skipped: usize,
     pub invalid: usize,
     pub summary: BTreeMap<String, usize>,
 }
@@ -93,7 +95,8 @@ pub fn build(table: Table, cols: &Columns, opts: &Options) -> Result<Report> {
     let mut writer = csv::Writer::from_writer(Vec::new());
     headers.rotate_left(width);
     writer.write_record(&headers)?;
-    let contacts = rows.len();
+    let mut contacts = 0;
+    let mut skipped = 0;
     for (mut row, born) in rows {
         let team = cols.dept.map(|i| {
             if row[i].trim().is_empty() {
@@ -113,11 +116,16 @@ pub fn build(table: Table, cols: &Columns, opts: &Options) -> Result<Report> {
                 row[i] = address;
             }
             if steps.check {
+                let has_issues = !notes.is_empty();
                 row.push(notes.join("; "));
                 for note in notes {
                     *summary
                         .entry(note.split(" (").next().unwrap().into())
                         .or_default() += 1;
+                }
+                if steps.skip_invalid && has_issues {
+                    skipped += 1;
+                    continue;
                 }
             }
         }
@@ -136,10 +144,12 @@ pub fn build(table: Table, cols: &Columns, opts: &Options) -> Result<Report> {
         }
         row.rotate_left(width);
         writer.write_record(row)?;
+        contacts += 1;
     }
     Ok(Report {
         csv: writer.into_inner()?,
         contacts,
+        skipped,
         invalid,
         summary,
     })

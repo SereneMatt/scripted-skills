@@ -33,6 +33,9 @@ fn run(args: Args) -> Result<()> {
     if cols.dob.is_none() && !args.all {
         return Err("No Date of Birth column found".into());
     }
+    if cols.addr.is_none() && args.skip_invalid {
+        return Err("--skip-invalid needs an address column".into());
+    }
     if cols.addr.is_none() && (!args.no_check || !args.no_split) {
         eprintln!("No address column: skipping address steps.");
     }
@@ -48,11 +51,20 @@ fn run(args: Args) -> Result<()> {
                 column,
                 check: !args.no_check,
                 split: !args.no_split,
+                skip_invalid: args.skip_invalid,
             }),
     };
     let report = report::build(table, &cols, &opts)?;
     output::save(&output, report.csv, args.overwrite)?;
     println!("Wrote {} contacts to {}", report.contacts, output.display());
+    if args.skip_invalid {
+        let noun = if report.skipped == 1 {
+            "contact"
+        } else {
+            "contacts"
+        };
+        eprintln!("Skipped {} {noun} with address issues", report.skipped);
+    }
     eprintln!(
         "Invalid or future DOBs: {} ({})",
         report.invalid,

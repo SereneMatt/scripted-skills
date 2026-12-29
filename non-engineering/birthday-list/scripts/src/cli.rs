@@ -24,6 +24,9 @@ pub struct Args {
     pub no_check: bool,
     #[arg(long)]
     pub no_split: bool,
+    /// Leave out rows with address issues (the red rows)
+    #[arg(long, conflicts_with = "no_check")]
+    pub skip_invalid: bool,
     /// Reference date for ages, default local today
     #[arg(long)]
     pub as_of: Option<NaiveDate>,
